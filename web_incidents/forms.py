@@ -19,7 +19,6 @@ class IncidentFilterForm(forms.Form):
     q = forms.CharField(
         label="Текст обращения", required=False, max_length=100
     )
-    author = forms.CharField(label="Автор", required=False, max_length=150)
     status = forms.ChoiceField(
         label="Статус", choices=[("", "Все"), *Status.choices], required=False
     )
@@ -57,8 +56,6 @@ class IncidentFilterForm(forms.Form):
                 Q(title__icontains=data["q"])
                 | Q(description__icontains=data["q"])
             )
-        if data["author"]:
-            qs = qs.filter(user__name__icontains=data["author"])
         for key in ("status", "priority", "executor"):
             if data[key]:
                 qs = qs.filter(**{key: data[key]})
@@ -81,7 +78,6 @@ class IncidentForm(forms.ModelForm):
             "title",
             "description",
             "priority",
-            "user",
             "executor",
             "scheduled_for",
         ]
@@ -89,7 +85,6 @@ class IncidentForm(forms.ModelForm):
             "title": "Тема",
             "description": "Описание",
             "priority": "Приоритет (1–3)",
-            "user": "Автор",
         }
         widgets = {"description": forms.Textarea(attrs={"rows": 4})}
 

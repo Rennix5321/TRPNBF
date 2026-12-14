@@ -1,6 +1,7 @@
 """Модели ORM инцидентов. Не путать с консольными классами models/."""
 
 import uuid
+from django.conf import settings
 
 from django.db import models
 from django.db.models import F, Q
@@ -10,6 +11,13 @@ from django.core.validators import MinValueValidator, MaxValueValidator
 
 
 class IncidentUser(models.Model):
+    account = models.OneToOneField(
+        settings.AUTH_USER_MODEL,
+        on_delete=models.PROTECT,
+        null=True,
+        blank=True,
+        related_name="author",
+    )
     name = models.CharField(max_length=150, unique=True)
 
     class Meta:
@@ -34,6 +42,9 @@ class Executor(models.Model):
 
 
 class IncidentQuerySet(models.QuerySet):
+    def owned_by(self, account):
+        return self.filter(user__account=account)
+
     def active(self):
         return self.filter(status__in=ACTIVE)
 
@@ -116,6 +127,7 @@ class Incident(models.Model):
 
     class Meta:
         ordering = ["id"]
+        permissions = [("view_authors", "Просмотр статистики по авторам")]
         constraints = [
             models.UniqueConstraint(
                 fields=["executor", "scheduled_for"],

@@ -33,6 +33,8 @@ def sql_statistics(request):
         .values("name", "total")
         .order_by("-total")
     )
+    if not request.user.has_perm("web_incidents.view_authors"):
+        by_author = by_author.none()
     summary = Incident.objects.aggregate(
         total=Count("id"),
         avg_priority=Avg("priority"),

@@ -1,18 +1,22 @@
 """Настройки учебного Django-проекта ПР5."""
 
 import os
+from secrets import token_urlsafe
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
-# Локальный учебный ключ; для размещения нужен DJANGO_SECRET_KEY.
-SECRET_KEY = os.environ.get(
-    "DJANGO_SECRET_KEY", "django-insecure-local-pr5-development-only"
-)
+SECRET_KEY = os.getenv("DJANGO_SECRET_KEY")
+if not SECRET_KEY:
+    key_path = BASE_DIR / ".local-secret"
+    if not key_path.exists():
+        key_path.write_text(token_urlsafe(48), encoding="ascii")
+    SECRET_KEY = key_path.read_text(encoding="ascii").strip()
 DEBUG = os.environ.get("DJANGO_DEBUG", "True").lower() == "true"
 ALLOWED_HOSTS = ["localhost", "127.0.0.1", "[::1]"]
 INCIDENTS_FILE = BASE_DIR / "data" / "incidents.json"
 
 INSTALLED_APPS = [
+    "accounts",
     "django.contrib.admin",
     "django.contrib.auth",
     "django.contrib.contenttypes",
@@ -42,6 +46,7 @@ TEMPLATES = [
             "context_processors": [
                 "django.template.context_processors.request",
                 "django.contrib.auth.context_processors.auth",
+                "accounts.context_processors.navigation",
                 "django.contrib.messages.context_processors.messages",
             ]
         },
@@ -87,3 +92,10 @@ if ENABLE_TOOLBAR:
     INSTALLED_APPS.append("debug_toolbar")
     MIDDLEWARE.insert(1, "debug_toolbar.middleware.DebugToolbarMiddleware")
     INTERNAL_IPS = ["127.0.0.1"]
+
+AUTH_USER_MODEL = "accounts.User"
+LOGIN_URL = "login"
+LOGIN_REDIRECT_URL = "web_incidents:sql_list"
+LOGOUT_REDIRECT_URL = "homepage:index"
+EMAIL_BACKEND = "django.core.mail.backends.filebased.EmailBackend"
+EMAIL_FILE_PATH = BASE_DIR / "sent_emails"

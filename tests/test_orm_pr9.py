@@ -9,8 +9,10 @@ pytestmark = pytest.mark.django_db
 
 
 @pytest.fixture
-def populated():
-    user = IncidentUser.objects.create(name="Автор теста")
+def populated(client, django_user_model):
+    owner = django_user_model.objects.create_user(username="tester")
+    client.force_login(owner)
+    user = IncidentUser.objects.create(name="Автор теста", account=owner)
     worker = Executor.objects.create(name="Исполнитель теста")
     return Incident.objects.create(
         title="Падение сервера",

@@ -21,7 +21,10 @@ def test_visit():
         scheduled_for=day,
         user=IncidentUser.objects.create(name="Анна").pk,
     )
-    item = IncidentForm(data).save()
+    form = IncidentForm(data)
+    item = form.save(commit=False)
+    item.user_id = data["user"]
+    item.save()
     assert not available_executors(day).exists()
     assert IncidentForm(data, instance=item).is_valid()
     assert not IncidentForm(data).is_valid()

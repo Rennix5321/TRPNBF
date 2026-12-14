@@ -9,3 +9,7 @@ db.sqlite3
 .env
 .ruff_cache/
 .idea
+
+sent_emails/
+
+.local-secret

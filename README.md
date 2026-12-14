@@ -1,3 +1,48 @@
+# TRPNBF · Система учёта инцидентов
+
+## Запуск после ПР14
+
+Установите зависимости в виртуальном окружении (`python -m pip install -r requirements.txt`).
+Только для существующей базы с миграциями ПР9–13 и старой auth_user сначала
+сделайте резервную копию и выполните один раз до обычного migrate:
+
+```bash
+python manage.py migrate accounts 0001 --settings=incident_site.upgrade_settings
+```
+
+Эта команда регистрирует уже существующую таблицу. Для пустой базы сразу выполните:
+
+```bash
+python manage.py migrate
+python manage.py import_pr7
+python manage.py setup_roles
+python manage.py runserver
+```
+
+Регистрация доступна по /accounts/signup/, профиль по /accounts/profile/.
+После входа открывается личный список. Создайте обращение, чтобы увидеть его там.
+Владелец определяется через Incident.user.account. Импортированные авторы не привязываются
+к аккаунтам по совпадению имени. Связь можно установить вручную в админке после проверки.
+Список, поиск, карточка, изменение и отмена ограничены владельцем. JSON — отдельный
+учебный архив без пользовательских заявок. Сводные числа и доступность исполнителей публичны.
+Для сброса пароля локальные письма сохраняются в sent_emails/ вне Git.
+
+setup_roles создаёт группу «Аналитики» с правом web_incidents.view_authors
+и демонстрационного участника demo_analyst без пароля. Право открывает раздел
+«Авторы» в статистике. Для управления через shell:
+
+```python
+from django.contrib.auth.models import Permission
+from accounts.models import User
+u = User.objects.get(username="demo_analyst")
+p = Permission.objects.get(content_type__app_label="web_incidents", codename="view_authors")
+u.user_permissions.add(p)
+u.user_permissions.remove(p)
+print(User.objects.get(pk=u.pk).has_perm("web_incidents.view_authors"))  # право группы
+```
+
+## История проекта
+
 ## Запуск в Windows PowerShell
 
 Требуется Python 3.10 или новее; для соответствия методичке рекомендуется 3.11.
@@ -221,7 +266,7 @@ python manage.py check
 python manage.py runserver
 ```
 
-`migrate` создаёт таблицы ORM в `db.sqlite3`, `import_pr7` переносит записи из `data/incidents.sqlite` (источник ПР7). Команда импорта повторно запускается без дублирования записей, обновляя совпадающие ID. Не следует повторно выполнять `python -m db.import_json` после изменения исходных данных только в ORM: старый импорт пересоздаёт источник ПР7 из JSON.
+`migrate` создаёт таблицы ORM в `db.sqlite3`, `import_pr7` переносит записи из `data/incidents.sqlite` (источник ПР7). Команда импорта повторно запускается без дублирования записей, пропуская совпадающие ID. Не следует повторно выполнять `python -m db.import_json` после изменения исходных данных только в ORM: старый импорт пересоздаёт источник ПР7 из JSON.
 
 Модели и связи: `web_incidents/models.py` (Incident, IncidentUser, Executor); миграция — `web_incidents/migrations/0001_initial.py`; управление переносом — `web_incidents/management/commands/import_pr7.py`.
 
