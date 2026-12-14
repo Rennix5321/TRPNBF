@@ -229,4 +229,15 @@ python manage.py runserver
 
 **Проверки:** `python manage.py check`, `python manage.py makemigrations --check --dry-run`, `pytest -v`, `flake8 . --extend-exclude=venv`. Для нового теста используется pytest-django.
 
+## ПР10 — администрирование и планирование выездов
 
+Для панели /admin/ создайте администратора командой `python manage.py createsuperuser`.
+Поиск учитывает автора и исполнителя, их карточки содержат связанные обращения.
+Миграция 0002 заполняет slug исполнителей и сохраняет прежние строковые статусы
+при переходе на TextChoices. Признак urgent вычисляется базой при приоритете 3.
+Проверьте в shell `Incident.objects.active().rows()` и `Incident.objects.completed().count()`.
+На /incidents/executors/ доступны сотрудники без активного выезда в выбранный день.
+Сводка и поиск учитывают отмену. Карточка архива вынесена в /incidents/json/<id>/.
+
+Для локального просмотра SQL в PowerShell задайте `$env:DJANGO_TOOLBAR="1"`
+перед запуском runserver. Сравните запросы списка и карточки в панели SQL.

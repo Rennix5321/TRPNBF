@@ -1,0 +1,9 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>Свободные исполнители</h1>
+<form class="my-3"><label>Дата выезда <input type="date" name="date" value="{{ day|date:'Y-m-d' }}"></label>
+<button class="btn btn-primary">Проверить</button></form>
+<ul>{% for person in executors %}
+<li><a href="{{ person.get_absolute_url }}">{{ person.name }}</a></li>
+{% empty %}<li>Нет свободных исполнителей</li>{% endfor %}</ul>
+{% endblock %}

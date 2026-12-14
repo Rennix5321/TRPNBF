@@ -1,0 +1,6 @@
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ worker.name }}</h1>
+<p>Активных обращений: {{ workload }}</p>
+<a href="{% url 'web_incidents:executors' %}">Свободные исполнители</a>
+{% endblock %}

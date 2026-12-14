@@ -10,4 +10,4 @@
 <div class="col-md-4"><label for="author">Автор</label><input class="form-control" id="author" name="author" value="{{ author }}"></div>
 <div class="col-md-4"><label for="sort">Сортировка</label><select class="form-select" id="sort" name="sort">
 <option value="id" {% if sort == 'id' %}selected{% endif %}>ID</option><option value="newest" {% if sort == 'newest' %}selected{% endif %}>Новые</option><option value="priority" {% if sort == 'priority' %}selected{% endif %}>Приоритет</option><option value="title" {% if sort == 'title' %}selected{% endif %}>Название</option></select></div>
-</form>{% include 'web_incidents/includes/sql_table.html' %}{% include 'web_incidents/includes/pagination.html' %}{% endblock %}
+<label>Дата выезда <input type="date" name="date" value="{{ request.GET.date }}"></label></form>{% include 'web_incidents/includes/sql_table.html' %}{% include 'web_incidents/includes/pagination.html' %}{% endblock %}
