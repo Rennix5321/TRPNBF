@@ -4,7 +4,7 @@ from accounts.models import User
 
 
 class Command(BaseCommand):
-    help = "Создать группу аналитиков и добавить демонстрационную запись без пароля"
+    help = "Создать группу аналитиков и тестового участника"
 
     def handle(self, *args, **options):
         role, _ = Group.objects.get_or_create(name="Аналитики")

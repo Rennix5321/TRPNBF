@@ -303,3 +303,25 @@ HomeView выводит главную страницу. IncidentListView обс
 IncidentCreateView и IncidentUpdateView используют одну форму и возвращают на карточку
 через get_absolute_url(). Общие заголовки, раздел и размер страницы задаёт
 incident_site/mixins.py. Отмена осталась POST-функцией.
+
+## ПР15 — запуск проверок
+
+В корне проекта выполните:
+
+```bash
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python -m pytest --collect-only
+python -m pytest web_incidents/tests/test_forms.py
+python -m pytest web_incidents/tests/test_views.py::test_edit
+python -m pytest -k "cancel or not_owner"
+python -m pytest -v
+```
+
+pytest.ini подключает incident_site.settings, основные тесты и каталоги приложений.
+В conftest.py создаются два пользователя, клиент, исполнитель и выезд на завтра.
+pytest-django выделяет тестовую БД. Почта для проверки сброса пароля перехватывается
+в mailoutbox. Проверки охватывают права, фильтрацию, бизнес-правила форм,
+ограничение на уровне БД, статусы и отсутствие изменений при отказе в доступе.
+Для разбора сбоя используйте `python -m pytest -x --tb=short`, после исправления
+повторите упавшие тесты с `--lf`, затем запустите весь набор.
