@@ -7,7 +7,14 @@
 <p>Приоритет: {{ incident.priority }} — {{ incident.priority_name }}</p>
 <p>Статус: {% if incident.status == 'Закрыт' %}<span class="badge bg-dark">Закрыт</span>{% else %}<span class="badge bg-secondary">{{ incident.status }}</span>{% endif %}</p>
 <p>Дата регистрации: {{ incident.created_at|default:"Не указана" }}</p>
-{% if not archive %}<p>Дата выезда: {{ incident.scheduled_for|default:"не назначена" }}</p>
+{% if not archive %}
+{% if incident.is_active %}
+<form method="post" action="{% url 'web_incidents:cancel' incident.pk %}" class="my-3">
+  {% csrf_token %}
+  <a href="{% url 'web_incidents:edit' incident.pk %}" class="btn btn-primary">Изменить</a>
+  <button class="btn btn-outline-danger">Отменить выезд</button>
+</form>
+{% endif %}<p>Дата выезда: {{ incident.scheduled_for|default:"не назначена" }}</p>
 <a href="{% url 'web_incidents:sql_list' %}">К списку инцидентов</a>
 {% else %}<a href="{% url 'web_incidents:incident_list' %}">К списку инцидентов</a>{% endif %}
 </div></article>{% endblock %}

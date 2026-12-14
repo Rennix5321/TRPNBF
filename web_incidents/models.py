@@ -116,6 +116,17 @@ class Incident(models.Model):
 
     class Meta:
         ordering = ["id"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["executor", "scheduled_for"],
+                condition=Q(status__in=ACTIVE),
+                name="unique_active_visit",
+            )
+        ]
+
+    @property
+    def is_active(self):
+        return self.status in ACTIVE
 
     def __str__(self):
         return f"#{self.pk}: {self.title}"

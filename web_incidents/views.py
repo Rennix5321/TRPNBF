@@ -2,7 +2,10 @@
 
 from django.conf import settings
 from django.core.paginator import Paginator
-from django.db.models import Q
+from django.db import IntegrityError, transaction
+from django.shortcuts import redirect
+from django.views.decorators.http import require_POST
+from .forms import IncidentFilterForm, IncidentForm
 from django.shortcuts import get_object_or_404, render
 from incidents import find_incident_by_id
 from storage import load_incidents
@@ -85,55 +88,51 @@ def sql_incident_list(request):
 
 
 def sql_search(request):
-    statuses = ["Все", *Status.values]
-    status = request.GET.get("status", "Все")
-    if status not in statuses:
-        status = "Все"
-    priority = request.GET.get("priority", "")
-    if priority not in ("", "1", "2", "3"):
-        priority = ""
-    title = request.GET.get("q", "").strip()[:100]
-    author = request.GET.get("author", "").strip()[:100]
-    sort = request.GET.get("sort", "id")
-    sort_fields = {
-        "id": "id",
-        "newest": "-created_at",
-        "priority": "-priority",
-        "title": "title",
-    }
-    if sort not in sort_fields:
-        sort = "id"
-    qs = Incident.objects.select_related("user", "executor")
-    if title:
-        qs = qs.filter(
-            Q(title__icontains=title) | Q(description__icontains=title)
-        )
-    if author:
-        qs = qs.filter(user__name__icontains=author)
-    if status != "Все":
-        qs = qs.filter(status=status)
-    if priority:
-        qs = qs.filter(priority=int(priority))
-    day = request.GET.get("date", "")
-    if day:
-        try:
-            qs = qs.for_date(date.fromisoformat(day))
-        except ValueError:
-            qs = qs.none()
-    qs = qs.order_by(sort_fields[sort], "id").rows()
+    form = IncidentFilterForm(request.GET or None)
+    qs = form.apply(Incident.objects.all()).rows()
     page = Paginator(qs, 10).get_page(request.GET.get("page"))
     return render(
         request,
         "web_incidents/sql_search.html",
         {
+            "form": form,
             "incidents": page,
             "page_obj": page,
-            "status": status,
-            "statuses": statuses,
-            "priority": priority,
-            "q": title,
-            "author": author,
-            "sort": sort,
-            "page_title": "Поиск ORM",
+            "page_title": "Поиск инцидентов",
         },
     )
+
+
+def edit(request, pk=None):
+    item = (
+        get_object_or_404(Incident.objects.active(), pk=pk)
+        if pk is not None
+        else None
+    )
+    form = IncidentForm(
+        request.POST if request.method == "POST" else None, instance=item
+    )
+    if request.method == "POST" and form.is_valid():
+        try:
+            with transaction.atomic():
+                return redirect(form.save())
+        except IntegrityError:
+            form.add_error(
+                None,
+                "Не удалось записать выезд. Проверьте доступность исполнителя.",
+            )
+    return render(
+        request,
+        "web_incidents/form.html",
+        {
+            "form": form,
+            "page_title": "Изменить инцидент" if item else "Новый инцидент",
+        },
+    )
+
+
+@require_POST
+def cancel(request, pk):
+    item = get_object_or_404(Incident, pk=pk)
+    Incident.objects.active().filter(pk=pk).update(status=Status.CANCELLED)
+    return redirect(item)
