@@ -1,7 +1,8 @@
-"""ПР9: страницы работают через Django ORM; старый JSON-слой сохранён."""
+"""ПР13: страницы работают через Django ORM; старый JSON-слой сохранён."""
 
 from django.conf import settings
-from django.core.paginator import Paginator
+from django.views.generic import CreateView, DetailView, ListView, UpdateView
+from incident_site.mixins import DataMixin
 from django.db import IntegrityError, transaction
 from django.shortcuts import redirect
 from django.views.decorators.http import require_POST
@@ -60,75 +61,49 @@ def executor_detail(request, slug):
     )
 
 
-def incident_detail(request, incident_id):
-    # Детальная страница теперь использует ORM; источник ПР7 больше не нужен.
-    incident = get_object_or_404(
-        Incident.objects.select_related("user", "executor"), pk=incident_id
-    )
-    return render(
-        request,
-        "web_incidents/incident_detail.html",
-        {"incident": incident, "page_title": incident.title},
-    )
+class IncidentListView(DataMixin, ListView):
+    title_page = "Инциденты"
+    template_name = "web_incidents/sql_list.html"
+    context_object_name = "incidents"
+
+    def get_queryset(self):
+        self.form = IncidentFilterForm(self.request.GET or None)
+        return self.form.apply(Incident.objects.all()).rows()
+
+    def get_context_data(self, **kwargs):
+        return super().get_context_data(form=self.form, **kwargs)
 
 
-def sql_incident_list(request):
-    # URL ПР7 оставлен совместимым; реализация ПР9 на ORM.
-    qs = (
-        Incident.objects.select_related("user", "executor")
-        .order_by("id")
-        .rows()
-    )
-    page = Paginator(qs, 10).get_page(request.GET.get("page"))
-    return render(
-        request,
-        "web_incidents/sql_list.html",
-        {"incidents": page, "page_obj": page, "page_title": "Инциденты ORM"},
-    )
+class IncidentDetailView(DataMixin, DetailView):
+    queryset = Incident.objects.select_related("user", "executor")
+    pk_url_kwarg = "incident_id"
+    context_object_name = "incident"
+    template_name = "web_incidents/incident_detail.html"
 
 
-def sql_search(request):
-    form = IncidentFilterForm(request.GET or None)
-    qs = form.apply(Incident.objects.all()).rows()
-    page = Paginator(qs, 10).get_page(request.GET.get("page"))
-    return render(
-        request,
-        "web_incidents/sql_search.html",
-        {
-            "form": form,
-            "incidents": page,
-            "page_obj": page,
-            "page_title": "Поиск инцидентов",
-        },
-    )
+class VisitFormMixin(DataMixin):
+    form_class = IncidentForm
+    template_name = "web_incidents/form.html"
 
-
-def edit(request, pk=None):
-    item = (
-        get_object_or_404(Incident.objects.active(), pk=pk)
-        if pk is not None
-        else None
-    )
-    form = IncidentForm(
-        request.POST if request.method == "POST" else None, instance=item
-    )
-    if request.method == "POST" and form.is_valid():
+    def form_valid(self, form):
         try:
             with transaction.atomic():
-                return redirect(form.save())
+                return super().form_valid(form)
         except IntegrityError:
             form.add_error(
                 None,
                 "Не удалось записать выезд. Проверьте доступность исполнителя.",
             )
-    return render(
-        request,
-        "web_incidents/form.html",
-        {
-            "form": form,
-            "page_title": "Изменить инцидент" if item else "Новый инцидент",
-        },
-    )
+            return self.form_invalid(form)
+
+
+class IncidentCreateView(VisitFormMixin, CreateView):
+    title_page = "Новый инцидент"
+
+
+class IncidentUpdateView(VisitFormMixin, UpdateView):
+    title_page = "Изменить инцидент"
+    queryset = Incident.objects.active()
 
 
 @require_POST

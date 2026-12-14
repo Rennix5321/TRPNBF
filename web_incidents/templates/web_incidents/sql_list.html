@@ -1,1 +1,7 @@
-{% extends 'base.html' %}{% block content %}<h1>Инциденты (Django ORM)</h1><p>Чтение из моделей Django с select_related и Paginator.</p>{% include 'web_incidents/includes/sql_table.html' %}{% include 'web_incidents/includes/pagination.html' %}{% endblock %}
+{% extends "base.html" %}
+{% block content %}
+<h1>{{ page_title }}</h1>
+<p>Всего записей: {{ paginator.count }}. <a href="{% url 'web_incidents:sql_search' %}">Поиск и фильтры</a></p>
+{% include "web_incidents/includes/sql_table.html" %}
+{% include "web_incidents/includes/pagination.html" %}
+{% endblock %}
